@@ -1,0 +1,40 @@
+{
+    "users": [
+        {
+            "firstName": "Mubeen",
+            "lastName": "Ali",
+            "Age": 40
+        },
+        {
+            "firstName": "Naznin",
+            "lastName": "Ali",
+            "Age": 12
+        },
+        {
+            "firstName": "haani",
+            "lastName": "Ali",
+            "Age": 7,
+            "hobbies":["playing","reading"],
+            "friends":
+                        [
+                            {
+                                "firstName":"Mubeen",
+                                "lastName":"Ali" 
+                            }
+
+                        ]
+        }
+    ],
+    "subject":
+    [
+        {
+            "name": "Automation",
+            "id" :   1
+        },
+        {
+            "name": "JSON",
+            "id" :   2
+        }
+
+    ]
+}

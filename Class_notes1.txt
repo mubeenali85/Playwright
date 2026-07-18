@@ -1,0 +1,1276 @@
+
+IMPORTANT:
+1. If you need to extract all product details, first wait for atleast first product to show up. There is no provision to wait for all products
+  await page.locator(".card-body b").first().waitFor() 
+
+2. To select nth product
+  await page.locator(".card-body b").nth(1).textcontent()
+
+3. To switch window use browser instead of page in the function. Also use promise all
+    const context = await browser.newContext()      //Chrome - plugin/cookies blank
+    const page = await context.newPage();            //open page in browser 
+
+
+    const [newPage,] =await Promise.all([context.waitForEvent('page'),
+    documentLink.click(),])
+
+4. To take action on webelement based on text 
+  await products.nth(i).locator('text= Add To Cart').click()
+
+5. Locator to search by tagname and text
+  page.locator("h3:has-text('ZARA COAT 3')")
+
+6. Rememeber auto wait is available for textcontent()/click() and not for alltextcontents()
+so .waitFor() is not required when used with .textContent()
+
+7. Waits for network requets to be stable
+await page.waitForLoadState('networkidle');
+
+8. Understand the difference between inputValue() and textContent()
+---------------------------------------
+
+1. Create a test case file
+2. It is important to add this as first line
+const {test} =  require('@playwright/test');
+
+3. Test case format
+test('First test case name', async ({browser})=>{
+
+    
+});
+
+
+4. To open browser without any cookies from your actual browser
+like opening in incognito mode
+browser.newContext()
+
+5. To add cookies to the browser
+if you need to add proxies or plugins
+add here
+browser.newContext(plugins or proxies) --not required now
+
+
+6. Default timeout for elements to display is 30seconds
+
+7. to override timeout
+  timeout: 40*1000,
+
+8. Assertions timeout
+  expect: {
+    timeout: 40*1000,     //assertions timeout 
+  },
+
+9. How to run test
+   npx playwright test
+    Runs the end-to-end tests.
+
+  npx playwright test --ui
+    Starts the interactive UI mode.
+
+  npx playwright test --project=chromium
+    Runs the tests only on Desktop Chrome.
+
+  npx playwright test example
+    Runs the tests in a specific file.
+
+  npx playwright test --debug
+    Runs the tests in debug mode.
+
+  npx playwright codegen
+    Auto generate tests with Codegen.
+
+We suggest that you begin by typing:
+
+    npx playwright test
+
+
+10. To run headless mode
+>>npx playwright test
+
+11. to run with browser
+>>npx playwright test --headed
+
+12. to run only a specifix test
+test.only('Page fixture testcase', async ({page})=>{
+
+12.a How to run with play wright UI test runner
+>>npx playwright test --ui
+
+12.b to run a specific file
+>>npx playwright test Getbylabel.spec.js --headed
+
+13. Assertions uses expect. No need to import chai,jasmine or mocha assertions. It is inbuilt in playwright
+
+14. To run with head all the time using below command
+>>npx playwright test
+
+in config file update  headless:'false'
+
+
+
+
+15. In PlayWright.. to type in input box
+.type() is deprecated. Latest is .fill("typing..")
+
+
+
+16. to extract text
+.textContent()
+
+17. to clear content
+.fill("")
+
+18. If one locator , returns multiple products in text
+to extract all
+ console.log(await cardTitles.allTextContents())
+
+
+
+19. Important concept of auto waiting
+to get one text from an element
+
+we can use either of below lines
+    //console.log(await page.locator(".card-body a").first().textContent())  OR
+    console.log(await page.locator(".card-body a").nth(0).textContent())
+
+to get all text contents
+we can use
+   const cardTitles = page.locator(".card-body a")
+    const allTitles  = await cardTitles.allTextContents()
+
+but if we use alltextcontents function without using textcontent it will fail
+because textcontent() has auto wait capability but alltextcontents does not have
+so always use textcontent() function first befre using alltextcontents()
+
+20. Another important concept
+In order to extract allTextContents even without extracting the first element like mentioned in step 19
+We can also wait until all api calls are made and network state is idle
+
+await page.waitForLoadState('networkidle')
+If using this statement, no need to find the nth child using textcontent
+We can directly fetch alltextcontents by first waiting for network idle state to be stable
+
+
+NOTE: Playwright says this is behaving flaky await page.waitForLoadState('networkidle')
+not working always but it works fine in windows 11
+
+Alternatively can use below line. Here it waits for below element to be displayed
+  await page.locator(".card-body b").first().waitFor()
+OR 
+await page.locator(".card-body b").first().waitFor()
+
+Problem is waitFor() will not work if there multiple elements with same locator. so always wait for first/last element to be displayed using waitFor()
+
+
+21. to pause execution and enter debug mode
+page.pause()
+
+22. Await should be written where action is performed see below two lines for understanding the difference
+
+ await expect(page.locator(".radiotextsty").last()).toBeChecked()		
+ expect(await page.locator("#terms").ischecked()).toBeFalsy()
+
+In above two lines await is written differently, in second line where action is performed, await is written inside
+
+23. How to check if a blinking text is present on the page
+if there is blinking text , there will be a attribute called class="blinkingText"
+
+    const documentLink = page.locator("[href*='documents-request']")
+    await expect(documentLink).toHaveAttribute('class','blinkingText')
+
+24. 
+https://tally-b.medium.com/the-illustrated-guide-to-using-promise-all-in-playwright-tests-af7a98af3f32
+
+
+25.type something on an input field. to retreive the value types use method inputValue() and not textContent()
+
+
+26. Switch to child window using Promise.all()
+
+Suppose you click on a link which opens a child window. this is how you write code
+	
+	documentLink.click() 
+	context.waitForEvent('page'),
+
+where second line is to wait for an event to open a new page in the background.
+But since when we click on the link , by the time next line is executed the page is already opened and it willmiss the event
+So we need to write 
+	context.waitForEvent('page'),
+	documentLink.click() 
+
+Here waitforevent is listening for the new page and click on the link
+
+But since we need both to be execute asynchrnously meaning need to execute in parallele
+we need to use promise.all
+promise.all returns an array after both actions are fullfilled
+
+const [newPage,] = await Promise.all([context.waitForEvent('page'),
+	documentLink.click()])
+
+	now use newPage.locator()
+
+27. Locator to search by tagname and text
+  page.locator("h3:has-text('ZARA COAT 3')")
+
+here h3 is tagname
+has-text is feature given by playwright
+
+
+28. To check element visible
+.isVisible()
+
+29. expect to be true or false
+  expect(bool).toBeTruthy()
+  expect(bool).toBeFalsy()
+
+30. pressSequentially() method
+alternative for .fill() if you want to type the letter sequentially inorder to select value from dropdown
+await page.locator("[placeholder*='Country']").pressSequentially("ind", { delay: 150 });
+
+That means it enters  i → (delay 150 ms) → enters n → (delay 150 ms) → enters d
+
+31. New locatod called .getbylabel()
+if there is a label tag and text we can make actions on that element by its label tag
+Ex: there is a label tag for a checkbox with label name "xyz"
+then .getbylabel("xyz").click() will check the box next to this label
+this is an intelligent feature of plpaywright
+
+Note this works with Checks, clicks etc.. not for filling in an input field
+
+It will work with label and select tags (for dropdown)
+
+    await page.getByLabel("Check me out if you Love IceCreams!").click()  //checks the box
+    await page.getByLabel("Employed").check()           //clicks on Employed radio button
+    await page.getByLabel("Gender").selectOption("Female")
+
+
+32.  .getbyplaceholder()
+if a input field has a placeholder attribute like below
+placeholder="password"
+then we can write
+   await page.getByPlaceholder("Password").fill("abc123")
+
+
+33.  await page.getByRole("button",{name:'Submit'}).click()
+if there is a tagname button. you can click on it using getByRole
+getByRole has many features
+
+
+
+34. To click on text 
+ await page.getByText("Success! The Form has been submitted successfully!.").isVisible()
+
+
+35. to click on a link using getByRole 
+ await page.getByRole("link",{name:"Shop"}).click()
+
+36. Use filter with with getby locator feature using chaining
+
+    await page.locator("app-card").filter({hasText: 'Nokia Edge'}).getByRole("button").click()
+
+Suppose you have 4 items in a page with same tagname
+to select the 3 product we can use filter on the tag name and pass the text of the product
+await page.locator("app-card").filter({hasText: 'Nokia Edge'})
+
+Now once the focus is on Nokia Edge product, we can use getbyrole to click on addtocart button
+next to Nokia edge as the lcoator already filtered to Nokia edge
+then it clicks on the correct add to cart button
+
+Now this helps to avoid creating a list and iterating through each product in for loop
+
+but disadvantage is , if you using locator, getbyrole, getbylabel , filter etc
+if any locator changes in future. it will be hard to maintain. it is always good to 
+go with one locator like css through out framework
+
+
+
+37. How to run in debug mode also known as codegen tool
+npx playwright test 04_Calander.spec.js --debug
+
+Advantage of debug
+We can run line by line in debug
+Check in locator tab if a locator is working
+
+
+38. How to record and playback using codegen
+>> npx playwright codegen https://rahulshettyacademy.com/seleniumPractise/#/offers 
+We can assert text using code gen recoding
+
+
+39. To enable screenshot
+in config file add a  line "use" section
+
+use: {
+    browserName:'chromium',
+    screenshot:'on'
+   // headless: 'false'
+  },
+
+40. To capture log add trace in config file
+use: {
+    browserName:'chromium',
+    screenshot:'on',
+   trace: 'on'
+  },
+
+
+41. To generate report add below line in config file
+ reporter:'html',
+
+Report can be downloaded from the folder playwright-report
+
+screenshots can be seen in the report for failed test cases
+
+42. Traces
+In the report or under test-results folder
+we can see logs/trsces in zip file
+open trace.playwright.dev
+
+drag the trace zip file downloaded either from html report from the explorer
+we cansee detailed before and after screenshots and logs
+
+if you run 5 test cases, test-results folder will have 5 folder
+each folder will have trace file in zip format which can downloaded and opened using
+the url trace.playwright.dev
+
+
+but if we keep trace:'on'
+the logs will be heavy as it will be logged even for passed test cases
+
+so inorder to generate log for failed test cases
+
+trace: 'retain-on-failure'
+
+
+44. How to go backward and forward with in urls
+ await page.goBack()
+    await page.goForward()
+
+45. To verify if a element is visible or hidden
+    await expect(page.locator("displayed-text")).toBeVisible()
+    await expect(page.locator("displayed-text")).toBeHidden()  
+
+
+46 Java popup or dialog
+
+    To accept and dismiss java popup. First we write a line to listen to an event
+    if a dialog or popup is opening
+    so we write page.on("dialog")
+    if the event occurs the accept it to type OK or dismiss it for canceling the popup
+  
+  Note: in below code we are first listening for the event. then only we are writing a line
+  to open the popup. So when ever the popup occurs the listening event will be triggered
+  and dialog box will be accepted or dismissed
+
+    page.on("dialog",dialog=>dialog.accept())
+    page.on("dialog",dialog=>dialog.dismiss())
+      await page.locator("confirmbtn").click()
+
+47. Hover mouse on an element
+   //mouse hover on an element, then select on Top from the list
+   await page.locator("#mousehover").hover();
+   await page.getByText('Top').click();
+
+
+  48. iframes
+   //after creating an object of frames page. then you have to use framesPage.locator()
+   const framesPage = page.frameLocator('#courses-iframe')
+   framesPage.locator("li a[href*='lifetime-access']:visible").click() 
+
+   49. suppose there are 2 elements with same locator one is visible and one is hidden
+   use :visible
+   page.locator("li a[href*='lifetime-access']:visible").click() 
+   then use :visible with the locator, it will take action on the element that is visible
+   this is important concept
+
+
+  50. API Testing
+    a. Should import request from playwright
+    b. Create a new context for the request object
+    c. obj.post() - go through the paramters that can be passed. It should be the url, data payload
+    d. Create a response object and catch it
+    e. responseobject.json() - this will give all the response
+    f. Any specific response.  responseobj.token
+    g. remember responseobject.ok() is a method hence brakcets but responseobj.token is nto a metho
+    you are fetching the response value. Hence no () in .token
+
+
+  51. To run before each test case and before all test cases
+test.beforeAll(async () => {
+
+    const APIContext = await request.newContext()
+
+    const loginResponse = await APIContext.post("https://rahulshettyacademy.com/api/ecom/auth/login",
+        {
+            data: loginPayLoad
+        })
+    expect(loginResponse.ok()).toBeTruthy();
+    const loginResponseJson = await loginResponse.json();
+    token = loginResponseJson.token
+    console.log(token)
+});
+
+test.beforeEach() => {
+
+})
+
+52. How to store the token in network local storage and then no need to login
+each time to execute test cases
+addInitScript takes 2 argumenets, one is value. How the value is stored in browser localStorage
+second argument is the token itself, which is the token value we got fro executing above API in
+beforeAll() to fetch the token response
+
+code:
+
+  await page.addInitScript(value => {
+        window.localStorage.setItem('token', value)}, token
+    )
+
+Selecting localStorage depends on where the token is stored
+It can be in localStorage, cookies etc
+
+53. In above example we are using api automation for login screen
+But rest of the testing like adding product to cart and purchasing is all web automation
+This reduces flakiness to an extent as api is more reliable
+
+
+54. How to fetch token , cookies and all other details from the login browser
+and reuse it for other test cases
+
+Usually if you want to reuse the token, you fetch token using API
+then inject into local storage. So next time you dont have to login
+But there are some banking projects in which , just token alone is not enough
+there might be some details in cookies too that need to be injected to the browser
+in such cases we fetch all the local storage, cookies etc into a json file
+inject this json to the browser you are using which will help in injecting all
+details to the browser
+
+test.beforeAll(async ({browser})=>{
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    <do login here>
+    await context.storageState({path:'state.json'})
+    rememeber the json of all token details are injected at browser/context level and not at the page
+    becuase there will be multiple pages, all pages will need the authentication, cookiues etc
+    now create a new context
+     webContext = await browser.newContext({storageState:'state.json'})
+     the create a page from the new webContext in the test case
+     const page = await webContext.newPage()
+
+
+55. How to debug api test
+usually for web testing, we use below 2 commands
+>await page.wait()
+or
+>>npx playwright test 08* --headed --debug
+
+but this wont work for api testing
+for this go to package.json
+under script, add the test case that when executed should be debugged like
+
+  "scripts": {
+    "test": "npx playwright test 08_* --headed"
+  },
+
+  then on top search >debug: debug npm script     (Shortcut: Shift+Cntrl +P)
+
+  now add break points and should be able to debug
+>> npm playwright test
+then control will stop at debug points
+Remember when debugging increate timeout to one minute in the config file, else it will timeout faster
+  timeout: 100*1000,
+
+57. Trace with API response
+If trace is on in playwright config file
+then you can see the api call, payload and response in trace window
+
+58. How to intercept the API response and get fake response
+        When user hits the Order link
+        API call to get orders is sent
+        API response is received
+        Playwright will in intercept the response and provide the fake response
+        Though order link has many orders, playwright will intercept in such away that there are no orders
+        When no orders are there, then it will display "no order" message
+        So tester can test if the functionality works that when there is no orders in a user profile
+        There shows a message that are no orders to display
+
+        route will route to the new get order api url
+
+         await page.route("https://rahulshettyacademy.com/api/ecom/order/get-orders-for-customer/620c7bf148767f1f1215d2ca", async route=>{
+      const response = await page.request.fetch(route.request())          //this is real response so far
+      let body = fakePayLoadOrders;
+        route.fulfill({                                 //.fullfill() will render the response to browser
+            response,
+            body,                                       //here we are intercepting the response and giving fake api payload by overriding the body
+        })                                              //if we had not given body with fakepayload, the route woudl have rendered the actual response to the browser
+    }
+)
+
+
+        All above steps to rout should be done before clicking on orders. playwright should be made aware in advance
+
+59. How to intercept the request (not response), and route it to a different
+id to fetch the product detaisl not belonging to the profile
+First when you have to do get API call on a product. Instead route to a get api call
+to a product id not belonging to the user profile. It should display not authorized user error
+    await page.locator("button[routerlink*='myorders']").click()
+    await page.route("https://rahulshettyacademy.com/api/ecom/order/get-orders-details?id=*",
+        route => route.continue({ url: 'https://rahulshettyacademy.com/api/ecom/order/get-orders-details?id=6a17289a17ee3e78bac86061' })
+    )
+
+
+60. In API testnig following methods are important to understanding
+route.continue() - Allows the intercepted request to proceed to modified url (server)
+route.fulfill() - Fakes the response and returns custom data without calling from real server
+route.request() - Returns the actual/real intercepted request object so you can inspect its URL, headers, method, body, etc.
+route.abort() - Blocks/cancels the intercepted request before it reaches the server. - > Blocks api request
+
+61.
+How to block API request mid way
+Suppose you dont want the css api's to load or display any images on the page for automation testying
+to avoid slowlness
+you can see in network tab, under ALL
+there is an api to load .css or images like .jpg,png,.jpeg
+you can abort it to so those wont be rendered to the browser page and continue with testing the functionality
+
+here '**//*' means regular expression for any url before and after /
+    await page.route('**//*.css',route=>route.abort())              -- added addiitonal slash to avoid comment issue
+    await page.route('**//*.{jpg,png,jpeg}}',route=>route.abort())
+
+62. IMPORTANT
+If you want to debug the api request, response and status code and many more initialize this in the begining
+     page.on('request',request=>console.log(request.url()))             //to log all api request in the console
+     page.on('response',response=>console.log(response.url(),response.status())) //to log all api repsonse and status code
+
+    Any API event that will be occurred willl be listended by page.on()
+
+
+63. How to take screenshots - this will take screenshot of complete page
+   await page.screenshot({path: 'screenshot.png'})
+
+64. How to take partial sccreenshot of the element
+    await page.locator("#displayed-text").screenshot({path: 'locatorscreenshot.png'})  //screenshot of the element
+
+65. IMPORTAN : Visual testing
+   await page.goto("https://www.realtime.com/")
+    expect(await page.screenshot()).toMatchSnapshot('landing1.png')
+
+Visual testing- it will compare with the original screenshot, any change in the screenshot when the 
+test case is run the second time, it will highlight the differences.
+
+  First time above test case will fail. But on rerun, it will compare
+  landing1-expected.png with landing1-actual.png
+  and it will show pixel to pixel diffeernce in the screenshots.
+
+66. How to read values from excel and print it in console
+
+Basics of excel plugin installation
+>>npm install exceljs --savedev
+
+1.create a javascript file
+2. add require 
+const ExcelJs = require('exceljs')
+3. ExcelJS supports both excel and json
+
+
+/*
+This is not a playwright test case
+this is basic javascript
+to run this first go inside tests folders
+>> cd tests
+>> node 14_excelDemo.js
+
+//Write all code inside the function, to resolve synchronous issue
+//Else the code wont run
+*/
+
+const ExcelJs = require('exceljs')
+
+async function exceTest() {
+    const workbook = new ExcelJs.Workbook()     //create object of the class exceljs and access its methods
+    await workbook.xlsx.readFile('./download.xlsx')
+
+    const worksheet = workbook.getWorksheet('Sheet1')
+
+    //now worksheet entire details of Sheet1 tab
+    //row holds entire row value, rowNum is the row it is pointing to
+    worksheet.eachRow((row, rowNum) => {                //this is outer forloop
+
+        //cell holds value in each cell and colNumber is the column it is currently reading the cell value
+        row.eachCell((cell, colNumber) => {                    //this is inner for loop
+            console.log(cell.value)
+        })
+    })
+}
+exceTest();       //first call method, then it will go inside the method and execute the javscript file
+
+
+67. How to upload a file
+await page.locator("#fileinput").click()      //clicks on upload button
+await page.locator("#fileinput").setInputFiles("C:/Users/mubeen/Downloads/download.xlsx")
+Note: rememeber setInputFiles() will only work if the dom for upload button has
+attribute as <input type="file"
+
+
+68. For downloading a file, how to make code wait until the file is download
+use promise with and event called download
+
+const downloadPromise = page.waitForEvent('download')   //waits for event download to complete
+await page.getByRole("button",{name:'Download'}).click()
+await downloadPromise;      //waits until promise is resolved
+
+
+
+--------------------------------------------------------------
+
+69. Page object Model framework
+1. For chaining locators, you dont need to move it to Page class unlike regular locators
+
+
+70. POManager
+In test case, for each page. we need to create a class.
+   //const loginPage = new LoginPage(page)
+    //const dashboardPage = new DashboardPage(page)
+
+So if there are many pages, it will be overhead to create the object
+of all pages in each test case. Instead we have POManager class. Then 
+create object of only this class in each test case. Whereas all page object class
+will be insside the POManager class like below
+
+POManager.js
+--------------
+const {LoginPage} = require('./LoginPage')
+const {DashboardPage} = require('./DashboardPage')
+class POManager {
+    constructor(page) {
+        this.page = page;
+        this.loginPage = new LoginPage(page)
+        this.dashboardPage = new DashboardPage(page)
+    }
+
+getLoginPage(){
+    return this.loginPage
+}
+getDashboardPage(){
+    return this.dashboardPage
+}
+}
+module.exports = { POManager }
+
+
+In test case
+----------------
+
+    const poManager = new POManager(page)
+    const loginPage = poManager.getLoginPage()
+    const dashboardPage = poManager.getDashboardPage()
+
+
+
+70. How to use test data for the test scripts
+1. In Utils folder, create a test data json file with the data
+like
+{
+  "username" : "abc@gmail.com",
+  "password" : "12345"
+}
+
+2. iN the test script, import the test data json file
+const dataset = JSON.parse(JSON.stringify(require('../utils/TestData.json')))
+//covert the JSON file --> String --> then convert to JSON Object --> name that object as dataset
+
+3. In the test script call the data like below
+dataset.username
+dataset.password
+
+note: when creating test data in utils folder for each test case.
+Try to follow a naming convention like tc001_testData.json  
+
+71. How to paremterize dataset. If you want to run the same test case with multiple data steps
+then make the dataset as an array
+
+Key things to remember
+1. Create square bracket, so it will become an array for multiple iteration of test case with data set
+2. Use a for loop
+liek for (const data of dataset)
+3. Also use data.username instead of dataset.username
+so it iterates through each data in the dataset
+
+
+[
+  {
+  "username" : "abc@gmail.com",
+  "password" : "12345"
+},
+{
+  "username" : "xyz@gmail.com",
+  "password" : "1256"
+}
+]
+
+Also wrap the test case with a for loop rest all remains the same
+
+for(const data of dataset)
+{
+test(`Client App Login ${data.productName}`, async ({ page }) => {
+
+     await loginPage.validLogin(data.username, data.password)
+  })
+}
+
+
+72. Now Playwright test --ui has a new feature to copy prompt from the error
+>> npx playwright test clientApp* --ui
+execute the test case
+if test case fails, then there will be option to copy prompt with the error
+
+73. If you have multiple config files and want to run using the custom config file
+npx playwright test abc* --headed --config playwright.config1.js
+
+
+
+74. Project configuration
+Suppose you want to run the test with different project configs like
+in project1: use chrome, dont take screenshot, turn on trace
+in project2: use webkit(safari), take screenshot, turn off trace
+then we can customize the config file like below
+
+>>npx playwright test clientApp* --headed --config playwright.config1.js --project=chrome
+
+Update config file like below instead of the default config
+Add an array to projects, use project names like below. and what config settings required for each project
+
+ projects: [
+    {
+      name: 'safari',
+      use: {
+        browserName: 'webkit',
+        screenshot: 'off',
+        trace: 'on',
+        //trace: 'retain-on-failure',
+        headless: false
+      },
+      name: 'chrome',
+      use: {
+        browserName: 'chromium',
+        screenshot: 'on',
+        trace: 'on',
+        //trace: 'retain-on-failure',
+        headless: false
+      },
+    }
+  ]
+
+
+
+
+75. How to change browser window size in config file
+Add viewport
+
+  use: {
+        browserName: 'chromium',
+        screenshot: 'on',
+        trace: 'on',
+        //trace: 'retain-on-failure',
+        headless: false,
+        viewport : {width:720, height: 720}
+      },
+
+
+
+
+76. If you want to run the test in any mobile device config instead 
+tester providing the browser width and height using view prompt
+add below config
+
+
+  use: {
+        browserName: 'chromium',
+        screenshot: 'on',
+        trace: 'on',
+        //trace: 'retain-on-failure',
+        headless: false,
+        //viewport : {width:720, height: 720}
+        ...devices['iPhone 12 Pro Max']
+      },
+
+ 
+77. To override ssl certificate error , add below line in config
+ 
+
+
+  use: {
+        browserName: 'chromium',
+        screenshot: 'on',
+        trace: 'on',
+        //trace: 'retain-on-failure',
+        headless: false,
+        //viewport : {width:720, height: 720},
+         ignoreHTTPSErrors : true,
+     
+      },
+
+
+78. If browser needs to allow permissions before executing the test
+we can add it in the config 
+for example, if browser needs location , in configuration you can provide permission to give
+your location
+
+  use: {
+        browserName: 'chromium',
+        screenshot: 'on',
+        trace: 'on',
+        headless: false,
+        permissions : ['geolocation']
+
+      },
+
+
+79. How to generate video
+options: on , off, on-first-try, retain-on-failure
+
+video: retain-on-failure
+update above line in config file
+
+
+80. How to generate logs
+Keep trace as on in config file
+then it will be generated as a zip file
+
+81. How to retry failed test cases
+in config file add line
+retries: 1,
+
+ensure it is not under the "use" section
+
+82. How to run in tests in parallel
+By default, if there are multiple test files
+5 workers will be triggered by default
+that means, 5 test files will run in parallel
+
+But test cases within a file will run sequentially only
+
+If you want to reduce the no.of workers. that means 
+if you want to reduce the no.of test files that needs to be run in parallel
+in config file add a  line
+workers : 3
+in above case, 3 test files /workers will be triggered.
+
+83. How to run test cases within a file in parallel
+add a line in the test file like below
+
+test.describe.configure({mode:'parallel'})
+test('test1',async()=>{
+console.log("test1")
+})
+test('test2',async()=>{
+console.log("test1")
+})
+test('test3',async()=>{
+console.log("test1")
+})
+
+84. To run tests in test file in serial
+By default, all test cases in a test file are executed in serial
+then the need of adding a command to run sequentially is for dependency
+that is you only need to run test 2, if test 1 is passed. otherwise skip it
+in such case, if later test cases are dependent of passing of initial test then add
+line
+test.describe.configure({mode:'serial'})
+
+85. What is flaky test
+if in config file if retries are set to more than 1
+
+for ex:
+retries: 2,
+
+If first time, test case fails and second attempt it passes
+then it will be categorized as flaky test in the report instead of passed
+
+
+86. How to tag/tagging test cases and run only selected test cases
+Add @string in the beginning of the testcases
+
+test('@web test case1',async ()=>{
+  console.log("test case1")
+})
+test('@api test case2',async ()=>{
+  console.log("test case2")
+})
+
+>> npx playwright test --grep @web
+o/p - All test cases startng with @web will be executed
+
+
+87. How to generate reports
+There are 2 types of reports
+1. html report
+2. Allure report
+
+html report:
+-----------------
+
+in config file, add below line
+reporter = 'html',
+
+run below command
+>> npx playwright test
+
+
+Allure report:
+--------------
+Playwright + Allure Report Setup (Windows)
+1. Install Allure Playwright Reporter
+>>npm install -D allure-playwright
+2. Install Allure Command Line
+>> npm install -g allure-commandline
+3. Verify Installation
+>>allure --version
+4. Configure playwright.config.js
+reporter: [
+  ['line'],
+  ['allure-playwright']
+]
+
+Or run from the command line:
+
+>>npx playwright test --reporter="line,allure-playwright"
+
+5. Execute Playwright Tests
+>> npx playwright test
+
+This creates the allure-results folder.
+
+6. Generate the Allure Report
+>> allure generate .\allure-results --clean
+
+This creates the allure-report folder.
+
+7. Open the Report
+>> allure open .\allure-report
+Shortcut (Generate + Open)
+>> allure serve .\allure-results
+
+This command automatically:
+
+Generates the report
+Starts a local web server
+Opens the report in your browser
+
+88. How to create custom scripts from package.json
+  "scripts": {
+    "regression": "npx playwright test 08_* --headed"
+  },
+
+>> npm run regression
+this will execute the command given in regression 
+
+
+89. Jenkins
+1. Download Jenkins war files: https://www.jenkins.io/download/
+2. Go to cmd, locate were jar file is located
+>> java -jar jenkins.war httpPort=9090
+>> in url: localhost:9090
+username: admin
+password: admin
+
+90. Integrate project with Jenkins
+1. New items
+2. Playwright framework
+3. Freestyle project > OK
+4. Click advanced > provide path of the project
+5. Use custom workspace: Directory: C:\Users\mubeen\Desktop\playwrightautomation
+6. Build: Select Execute Window batch command
+7. save
+8. Hit Buildnow tab
+
+Suppose you have multiple scripts and want to parameterize which custom script to run
+For ex: in your package.json you have multiple scripts like below
+ "scripts": {
+    "regression": "npx playwright test 08_* --headed"
+    "webtest": "npx playwright test 09_* --headed"
+    "APITest": "npx playwright test"
+  },
+
+
+then go to Jenkins
+1. Check "The project is parametriezed"
+2. Check choice parametriezed
+Name: Script
+provide all options
+regression
+webtest
+APITest
+3. Go to Build
+>> npm run "%Script%"
+
+4. Now instead of Build now you will see Build with parameterize
+5. You can select which paramter to pass in run time
+
+
+
+91. From Chatgpt
+Detail learning on Fixtures
+If custom fixtures are utilized. then you dont have to create object
+of the page class in each test case. You just have to declare the custom fixtures
+with comma separated in the test case. 
+
+In fixtures, base is made your original playwright "test". Then extend the 
+base and declare all the page objects for the class.
+The use "use" keyword. This use keyword, will let the object to be called
+in the test case
+
+Then question why dont you use return instead of "use"
+
+If used return, you still have to create object
+but using "use", you can directly use It
+
+Also, using "use" in fixture, it can still execute the teardown test case
+
+
+for example
+1. When test case is initiated
+2. First it will enter the fixture
+3. execute the use keyword
+4. Go to the test case, execute everything in the test case
+5. then comeback to fixture, anything after use" keyword will be executed
+
+
+
+Fixtures: 
+----------
+const {test: base}= require('@playwright/test')
+const {LoginPage} = require('../pageobjects/LoginPage')
+const {DashboardPage} = require('../pageobjects/DashboardPage')
+
+const test = base.extend({
+
+    loginPage: async ({page},use)=>{
+        const loginPage = new LoginPage(page)
+        await use(loginPage)
+    },
+     dashboardPage: async ({page},use)=>{
+        const dashboardPage = new DashboardPage(page)
+        await use(dashboardPage)
+    }
+})
+module.exports ={test}
+
+Test Case:
+------------
+test("Learning custome fixture", async ({loginPage,dashboardPage})=>{
+
+ const url = "https://rahulshettyacademy.com/client"
+
+    await loginPage.goTo(url)
+    await loginPage.validLogin("mathewjohnkuw@gmail.com", "Iamking@000")
+
+92. TypeScript vs javascript
+1. TypeScript is superset of javascript
+2. TS = JS + Additional features
+3. In TypeScript - data type annotation is required like Java
+4. Even if a javascript is written without data types, it can be run as a TS with warning
+5. JS can be run using node. like this 
+>> node test.js
+6. But TS cannot be run with node directly
+first it needs to be compiled to js then , then run the node
+>> tsc test.ts
+>> node test.ts
+
+7. How to install TypeScript
+>> npm install --save-dev typescript
+
+
+8. How the javascript and typescript is different
+in TS we need to provide data type , else it will throw error
+
+
+
+JS>> let message = "sample"
+TS>> let message : string = "sample"
+
+JS>> let num = 2,
+TS>> let num:number = 2
+
+js>> let numArr = [1,2,3,5]
+TS>> let numArr : number[] = [1,2,3,4] 
+
+
+JS>> let test = 2,
+TS>> let test : any = 2,      (using "any" data type, it will then function like jS, it can take any data type in future)
+TS>> let test = "this is a string"
+
+How to run TS and JS scripts
+-------------------------------
+JS >> node samplejs_file.jS
+TS>> tsc samplets_file.ts    (converts typescript to javascript, it compiles first)
+TS>> node samplets_file.js  (then run this command)
+
+Type script function:
+------------------
+-- after :number   -- this is the return type
+
+function add(a : number,b : number):number
+{
+    return a+b
+}
+
+
+How to create objects in TS vs JS
+----------------------------------
+TS>> let obj: {name: string, age: number} = {name: "mubeen", age: 23}
+JS>> let obj= {name: "mubeen", age: 23}
+
+Also in javascript, you can add new property tot he object but not allowed in ts
+it will only go by the contract. Only name and age is allowed. 
+
+
+NOTE: Typesscript will only show error in compiling. but it will be converted
+to JS and still can be executed
+
+Similarly for Classes,
+we need to declare type for local variables and pages in Page object class
+-------------------------------------------------------------------------
+
+import { Page } from '@playwright/test';
+
+class LoginPage {
+    page: Page;
+    userName: Locator
+    password:Locator
+    constructor(page :Page){
+    this.page = page
+    this.userName = page.locator("#userEmail")
+    this.password = page.locator("#userPassword")
+    }}
+
+
+How to import export classes in TS vs JS
+
+JS file1>> const { LoginPage } = require('./LoginPage')
+JS file2>> class LoginPage {
+}
+
+TS file1>> import {LoginPage} from './LoginPage'
+TS file2>> export class LoginPage {
+}
+
+
+
+Intgrate playwright project with cloud
+
+1. Create a workspace in Azure for playwright
+2. In local project, install azure on playwright framework
+>>npm init @azure/playwright@latest
+it will create playwright.service.config file similar to playwright.config file
+it will use same values from your original config file
+azure uses this service config file to run the scripts
+
+3. Now connect your local project to Azure workspace
+4. First install Azure CLI in your local
+5. Run command from local project
+>> az login, provide credentials to login to Azure from local project in Vs code
+6. Provide workspace subscription idle
+
+7. Now , enter command in local the command
+export Playwright_Service_URL=subscriptid....
+
+8. From azure workspace, go to storage config
+
+9. From local run below command
+keythings to change
+>> user id or object id
+>> storage account
+>> resource group name
+
+10. Run the script from local vs, it wll run in  azure
+>> npx playwright --config=playwright.service.config.ts
+
+11. now go to workspaec > test
+you can see the resultss
+
+12. All storage artificats like results will be stored in azure storage
+
+13. Even you can run the below command from Jenkins and it runs in Azure
+>> npx playwright --config=playwright.service.config.ts
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+------------------------
+json
+---------------------
+1. json has 2 data structures
+Object - A collection of key/value pairs
+Array - An ordered list of value
+
+Object
+  1. An object is an unordered set of name/value pairs
+  2. An object begins with curly brances and end with curly braces {  }
+  3. Format: {"key": value}
+  OR
+  {
+    "name": "john", 
+    "age": 35
+    }
+  5. Sample
+  {
+    Language:
+    [
+      {
+    "name": Java, 
+    "ver": 9.0
+      },
+      {
+    "name": Python, 
+    "ver": 3.0
+      }
+    ]
+  }
+
+Array
+  1. An array is ordered collection of values
+  2. An array begins and closes with square brakcets
+  3. Values separated by command
+
+
+
+Formats
+1. Object
+{"key": "value"}
+
+  {
+    "name": "john", 
+    "age": 35
+    }
+
+2. Arrays = [1,2,3]   ["Apple","Oranges"]
+
+3. Boolean - true  false
+
+4. Numbers - 1  1.5  2.0
+
+5. Null -   Null
+
+6. String -  "Raghav"
+
